@@ -90,7 +90,8 @@ def locate(name: str, reverse_domains: list[str]) -> Service:
 
     logger.debug("Generating potential file paths")
 
-    if len(path.parts) > 1:
+    # Path normalizes away an explicit "./" prefix.
+    if path.name != name:
         file_paths = [path.expanduser().absolute()]
     else:
         if len(path.suffixes) > 1:
