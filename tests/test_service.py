@@ -96,6 +96,24 @@ def test_locate(mocker: MockerFixture, exists: bool, reverse_domains: list[str],
         assert result.path == Path(resolved_name).expanduser().absolute()
 
 
+@pytest.mark.parametrize("name", ["./xserv", "./xserv.plist"])
+@pytest.mark.parametrize("reverse_domains", [[], ["com.foo"]])
+def test_locate_current_directory(
+    mocker: MockerFixture, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str, reverse_domains: list[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    local = tmp_path / "xserv.plist"
+    local.touch()
+    validate = mocker.patch.object(Service, "validate", autospec=True)
+    search = mocker.patch("service.service.get_paths")
+
+    service = locate(name, reverse_domains)
+
+    assert service.path == local
+    validate.assert_called_once_with(service)
+    search.assert_not_called()
+
+
 @pytest.mark.parametrize("exists", [True, False])
 @pytest.mark.parametrize("domain", [DOMAIN_SYS, DOMAIN_GUI])
 def test_get_paths(mocker: MockerFixture, domain: str, exists: bool) -> None:
